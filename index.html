@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo 3D | Meus Produtos</title>
+  <!-- Fonte moderna do Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Leitor de CSV (PapaParse) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --primary: #0f172a;
+      --accent: #3b82f6;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --whatsapp: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 20px 16px 60px;
+    }
+
+    header {
+      max-width: 1100px;
+      margin: 20px auto 30px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Botões de Categoria (Filtros) */
+    .filter-container {
+      max-width: 1100px;
+      margin: 0 auto 30px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      justify-content: flex-start;
+      scrollbar-width: none;
+    }
+    
+    @media (min-width: 768px) {
+      .filter-container {
+        justify-content: center;
+      }
+    }
+
+    .filter-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Grid de Produtos */
+    .grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 24px;
+    }
+
+    /* Card do Produto */
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Carrossel simples / Troca de imagens */
+    .image-wrapper {
+      position: relative;
+      width: 100%;
+      height: 260px;
+      background-color: #f1f5f9;
+      overflow: hidden;
+    }
+
+    .image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.3s ease;
+    }
+
+    .img-thumbs {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .thumb-btn {
+      background: rgba(15, 23, 42, 0.75);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .thumb-btn.active {
+      background: var(--accent);
+    }
+
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(4px);
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .card-price {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .card-dimensions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: var(--bg-color);
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 18px;
+      flex-grow: 1;
+    }
+
+    .btn-whats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background-color: var(--whatsapp);
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 12px;
+      border-radius: 10px;
+      transition: filter 0.2s ease;
+    }
+
+    .btn-whats:hover {
+      filter: brightness(1.08);
+    }
+
+    /* Estado de carregamento */
+    .loading {
+      text-align: center;
+      grid-column: 1 / -1;
+      padding: 40px;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Catálogo de Criações 3D</h1>
+    <p>Explore as categorias abaixo e toque em um produto para detalhes</p>
+  </header>
+
+  <!-- Botões de Categorias serão inseridos pelo JavaScript -->
+  <nav class="filter-container" id="filters"></nav>
+
+  <!-- Produtos serão inseridos pelo JavaScript -->
+  <main class="grid" id="catalog">
+    <div class="loading">Carregando catálogo diretamente da planilha...</div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // ↓↓↓↓ AQUI ESTÁ A LINHA ONDE O SEU LINK FOI INSERIDO ↓↓↓↓
+    // =========================================================================
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSjzPHulhkGJPx08Kk-oo3jrBwBCXs1q62ZixPVVoJzDKW2QM2ZQWtwh2ck_GOObgb4t_4DXyPp5PZI/pub?output=csv"; 
+    
+    // Altere para o seu número de WhatsApp com DDD (sem espaços ou traços)
+    const WHATSAPP_NUMBER = "5571999999999"; 
+
+    let todosProdutos = [];
+
+    // Carregar dados via PapaParse
+    Papa.parse(GOOGLE_SHEET_CSV_URL, {
+      download: true,
+      header: true,
+      complete: function(results) {
+        todosProdutos = results.data.filter(item => item.nome && item.nome.trim() !== "");
+        gerarFiltros(todosProdutos);
+        renderizarProdutos(todosProdutos);
+      },
+      error: function(err) {
+        document.getElementById("catalog").innerHTML = `<div class="loading">Erro ao carregar os dados. Verifique se o link CSV está correto.</div>`;
+      }
+    });
+
+    // Gera os botões de categorias dinamicamente de acordo com a planilha
+    function gerarFiltros(produtos) {
+      const categorias = ["Todos", ...new Set(produtos.map(p => (p.categoria || "Geral").trim()))];
+      const container = document.getElementById("filters");
+      container.innerHTML = "";
+
+      categorias.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = `filter-btn ${cat === "Todos" ? "active" : ""}`;
+        btn.innerText = cat;
+        btn.onclick = () => filtrarPorCategoria(cat, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    // Filtra os produtos
+    function filtrarPorCategoria(categoria, btnClicado) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btnClicado.classList.add("active");
+
+      const filtrados = categoria === "Todos" 
+        ? todosProdutos 
+        : todosProdutos.filter(p => (p.categoria || "Geral").trim() === categoria);
+        
+      renderizarProdutos(filtrados);
+    }
+
+    // Trocar imagem (Foto 1 <-> Foto 2)
+    function trocarFoto(idImg, url, btnClicado) {
+      document.getElementById(idImg).src = url;
+      const parent = btnClicado.parentElement;
+      parent.querySelectorAll('.thumb-btn').forEach(b => b.classList.remove('active'));
+      btnClicado.classList.add('active');
+    }
+
+    // Renderiza os Cards
+    function renderizarProdutos(produtos) {
+      const catalogo = document.getElementById("catalog");
+      catalogo.innerHTML = "";
+
+      if (produtos.length === 0) {
+        catalogo.innerHTML = `<div class="loading">Nenhum produto encontrado nesta categoria.</div>`;
+        return;
+      }
+
+      produtos.forEach((prod, idx) => {
+        const imgId = `img-${idx}`;
+        const precoFormatado = prod.preco ? (prod.preco.includes("R$") ? prod.preco : `R$ ${prod.preco}`) : "Consulte";
+        
+        // Link pré-pronto do WhatsApp pedindo o produto
+        const txtWhats = encodeURIComponent(`Olá! Vi no catálogo e tenho interesse em saber mais sobre o produto 3D: *${prod.nome}* (${precoFormatado}).`);
+        const linkWhats = `https://api.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${txtWhats}`;
+
+        // Verifica se existe a segunda foto para mostrar botão de troca
+        const temFoto2 = prod.foto2 && prod.foto2.trim() !== "";
+        const categoriaNome = prod.categoria ? prod.categoria : "Geral";
+        const fotoPrincipal = prod.foto1 || "https://via.placeholder.com/400x300?text=Sem+Foto";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="image-wrapper">
+            <span class="badge">${categoriaNome}</span>
+            <img id="${imgId}" src="${fotoPrincipal}" alt="${prod.nome}" loading="lazy">
+            ${temFoto2 ? `
+              <div class="img-thumbs">
+                <button class="thumb-btn active" onclick="trocarFoto('${imgId}', '${prod.foto1}', this)">Foto 1</button>
+                <button class="thumb-btn" onclick="trocarFoto('${imgId}', '${prod.foto2}', this)">Foto 2</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${prod.nome}</h3>
+            <div class="card-price">${precoFormatado}</div>
+            ${prod.dimensoes ? `<div class="card-dimensions">📏 ${prod.dimensoes}</div>` : ''}
+            <p class="card-desc">${prod.descricao || ''}</p>
+            <a href="${linkWhats}" target="_blank" class="btn-whats">
+              Pedir pelo WhatsApp
+            </a>
+          </div>
+        `;
+        catalogo.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
